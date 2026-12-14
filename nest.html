@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Nova Nest viewer</title></head>
+<body>
+<h1>Nova Nest viewer</h1>
+<button id="offerBtn">1. Create offer</button>
+<textarea id="offer" rows="6" cols="80" placeholder="offer SDP"></textarea><br>
+<textarea id="answer" rows="6" cols="80" placeholder="paste answer SDP"></textarea><br>
+<button id="connectBtn">2. Connect</button>
+<button id="shotBtn">3. Capture frame</button>
+<p id="status"></p>
+<video id="v" autoplay playsinline muted width="960"></video>
+<canvas id="c" style="display:none"></canvas>
+<a id="dl" download="nest-frame.jpg">download frame</a>
+<script>
+let pc;
+const status = t => document.getElementById('status').textContent = t;
+document.getElementById('offerBtn').onclick = async () => {
+  pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  pc.addTransceiver('audio',{direction:'recvonly'});
+  pc.addTransceiver('video',{direction:'recvonly'});
+  pc.createDataChannel('data');
+  pc.ontrack = e => { if(e.track.kind==='video'){ document.getElementById('v').srcObject = e.streams[0]; status('video track received'); } };
+  pc.oniceconnectionstatechange = () => status('ice: '+pc.iceConnectionState);
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await new Promise(r => { if(pc.iceGatheringState==='complete') r(); else pc.onicegatheringstatechange = () => { if(pc.iceGatheringState==='complete') r(); }; setTimeout(r, 4000); });
+  document.getElementById('offer').value = pc.localDescription.sdp;
+  status('offer ready');
+};
+document.getElementById('connectBtn').onclick = async () => {
+  const sdp = document.getElementById('answer').value;
+  await pc.setRemoteDescription({type:'answer', sdp});
+  status('answer set, connecting');
+};
+document.getElementById('shotBtn').onclick = () => {
+  const v = document.getElementById('v'), c = document.getElementById('c');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  document.getElementById('dl').href = c.toDataURL('image/jpeg',0.88);
+  status('frame captured '+c.width+'x'+c.height);
+};
+</script>
+</body></html>
