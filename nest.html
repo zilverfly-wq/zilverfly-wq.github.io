@@ -5,6 +5,7 @@
 <textarea id="offer" rows="6" cols="80" placeholder="offer SDP"></textarea><br>
 <textarea id="answer" rows="6" cols="80" placeholder="paste answer SDP"></textarea><br>
 <button id="connectBtn">2. Connect</button>
+<button id="fetchBtn">2b. Fetch answer &amp; connect</button>
 <button id="shotBtn">3. Capture frame</button>
 <p id="status"></p>
 <video id="v" autoplay playsinline muted width="960"></video>
@@ -32,6 +33,13 @@ document.getElementById('connectBtn').onclick = async () => {
   const sdp = document.getElementById('answer').value;
   await pc.setRemoteDescription({type:'answer', sdp});
   status('answer set, connecting');
+};
+document.getElementById('fetchBtn').onclick = async () => {
+  const r = await fetch('answer.sdp?t=' + Date.now());
+  const sdp = await r.text();
+  document.getElementById('answer').value = sdp;
+  await pc.setRemoteDescription({type:'answer', sdp});
+  status('fetched answer set, connecting');
 };
 document.getElementById('shotBtn').onclick = () => {
   const v = document.getElementById('v'), c = document.getElementById('c');
